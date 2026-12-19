@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cody et Niki • Démonstrations locales</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:5vw 4vw;background:#101922;color:#f3f5ef;font:17px/1.5 system-ui}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:22px}
+section{padding:clamp(16px,3vw,34px);border:1px solid #465563;border-top:4px solid var(--ink);border-radius:14px;background:#172634}
+section:first-child{--ink:#73e4c2}section:last-child{--ink:#ffbe84}
+h1,h2{line-height:1.08;letter-spacing:-.04em;margin:.45em 0}h1{font-size:clamp(32px,5vw,62px)}h2{font-size:38px;color:var(--ink)}
+small,h3{font:600 13px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--ink,#c5d3df)}
+button,select{background:#101922;color:inherit;border:1px solid #82909b;border-radius:8px;padding:11px;margin:4px 2px;font:inherit;max-width:100%}
+button{cursor:pointer}button:hover,button[aria-pressed=true]{color:#101922;background:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid white}article,output{display:block;background:#101922;padding:16px;margin:15px 0;border-radius:9px}strong{color:var(--ink)}p{margin:.65em 0 1.15em}article p:last-child{margin-bottom:0}
+</style>
+<header><small>Atelier public / 01 • Maël Levy</small><h1>Garder la main sur la décision.</h1>
+<p>Deux simulations fictives. Aucune donnée envoyée ni conservée après fermeture.</p></header>
+<main>
+<section><small>01 / Commerce local</small><h2>Cody</h2>
+<p>Une commande sans confirmation. Que sait-on vraiment ? Changez le niveau de preuve et comparez les deux versions du rapport.</p>
+<label for="proof">État de la vérification</label><br>
+<select id="proof"><option>Signalement seul</option><option>Reproduit en test</option></select>
+<div id="reports" aria-live="polite"></div></section>
+<section><small>02 / Autonomie personnelle</small><h2>Niki</h2>
+<p>Tu hésites entre deux projets. Choisis comment Niki peut intervenir, puis change d’avis. Une demande d’arrêt reste prioritaire.</p>
+<h3>Ma préférence</h3>
+<div id="choices"><button data-act="quiet">Temps calme</button><button data-act="ask">Une question</button><button data-act="persist">Persévérer</button></div>
+<output id="reply"></output>
+<button data-act="stop">Arrêter la tâche</button><button data-act="forget">Oublier ma préférence</button>
+<p id="memory"></p><button data-act="reset">Nouvelle session</button>
+</section></main>
+<script src="cody/report.js"></script><script src="niki/assistant.js"></script>
+<script>
+const proof = document.querySelector("#proof");
+function renderReports(){
+  const data = report(proof.selectedIndex === 1);
+  document.querySelector("#reports").replaceChildren(...["owner","provider"].map(key=>{
+    const box=document.createElement("article");
+    const title=document.createElement("h3");
+    title.textContent=key==="owner"?"Commerçant":"Prestataire";
+    box.append(title);
+    data[key].forEach((line,i)=>{
+      const el=document.createElement(i?"p":"strong");
+      el.textContent=line;
+      box.append(el);
+    });
+    return box;
+  }));
+}
+proof.onchange=renderReports;
+renderReports();
+let state=transition({}, "reset");
+const choices=document.querySelectorAll("#choices button");
+function renderNiki(){
+  let pref="Aucune";
+  for(const button of choices){
+    const active=state.preference===button.dataset.act;
+    if(active) pref=button.textContent;
+    button.setAttribute("aria-pressed",String(active));
+    button.disabled=state.stopped;
+  }
+  document.querySelector("#reply").textContent=response(state);
+  document.querySelector("#memory").textContent="Mémoire de cette session • "+pref;
+}
+for(const button of document.querySelectorAll("[data-act]")){
+  button.onclick=()=>{state=transition(state,button.dataset.act);renderNiki()};
+}
+renderNiki();
+</script></html>
